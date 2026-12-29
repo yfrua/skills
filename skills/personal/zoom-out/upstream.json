@@ -5,7 +5,7 @@
   "commitDate": "2026-11-15T14:09:41Z",
   "syncedAt": "2026-11-26",
   "license": "CC BY-NC 4.0",
-  "localPath": "skills/productivity/zoom-out",
+  "localPath": "skills/personal/zoom-out",
   "files": {
     "SKILL.md": "43af3d9526f134ac94635f87f8a0d2d486d6dfa7",
     "agents/openai.yaml": "4254daea1c1c41ef22652656639455ad602d4983",

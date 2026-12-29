@@ -4,7 +4,7 @@
 
 The defining constraint is that it does not stop at diagnosis. The judgement and the fix arrive in the same reply: which of the actions you have planned can be dropped, who or what replaces them, and the concrete edit or next step, with its conditions of use. A skill that told you your question was wrong and then waited for you to ask "so what now" would be a worse version of this one.
 
-It is a translation of QianWenFlow's [`qws-zoom-out`](https://github.com/QianWenFlow/qwskill), used under its CC BY-NC 4.0 terms; the skill's [CREDITS.md](https://github.com/mattpocock/skills/blob/main/skills/productivity/zoom-out/CREDITS.md) carries the attribution.
+It is a translation of QianWenFlow's [`qws-zoom-out`](https://github.com/QianWenFlow/qwskill), used under its CC BY-NC 4.0 terms; the skill's [CREDITS.md](https://github.com/mattpocock/skills/blob/main/skills/personal/zoom-out/CREDITS.md) carries the attribution.
 
 A scope check runs under all of it. The **level ladder** ranks a problem by where the fix belongs: the premises (should this be done at all), the goal and its standard (what do we want, what counts as good), the rules and structure (who does what, what is allowed), and the parameters (how many, how strong, what wording). Editing parameters that belong to a structural problem is the most common form of thrashing, and the skill names that failure when it sees it.
 
