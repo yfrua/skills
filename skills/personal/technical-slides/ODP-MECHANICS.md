@@ -41,3 +41,10 @@ Always pass an isolated user profile so headless export never collides with an a
 soffice -env:UserInstallation=file:///tmp/lo_profile_slides --headless --convert-to pdf --outdir <out_dir> <deck.odp>
 pdftoppm -png -r 150 -f <start> -l <end> <out_dir>/<deck>.pdf <out_dir>/slide
 ```
+
+## Presenter Console speaker notes
+
+- LibreOffice Impress reads Presenter Console and Notes View text from a `<presentation:notes>` child inside each `<draw:page>`.
+- Include both a `<draw:page-thumbnail presentation:class="page" draw:page-number="<1-based index>"/>` and a `<draw:frame presentation:class="notes" presentation:user-transformed="true">` containing a `<draw:text-box>` with one `<text:p>` element per line.
+- For decks built from scratch, declare a portrait `PM0` page layout (`21cm x 29.7cm`) and attach `<presentation:notes style:page-layout-name="PM0">` inside `<style:master-page>` in `styles.xml`.
+- Whenever slides are inserted, removed, or reordered, re-sync `draw:page-number` on every `<draw:page-thumbnail>` inside `<presentation:notes>` to match the 1-based slide index.

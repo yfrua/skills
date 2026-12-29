@@ -311,6 +311,12 @@ def create_blank_odp(out_path, footer_text=""):
     </style:default-style>
   </office:styles>
   <office:automatic-styles>
+    <style:page-layout style:name="PM0">
+      <style:page-layout-properties fo:margin-top="0cm" fo:margin-bottom="0cm"
+        fo:margin-left="0cm" fo:margin-right="0cm"
+        fo:page-width="21cm" fo:page-height="29.7cm"
+        style:print-orientation="portrait"/>
+    </style:page-layout>
     <style:page-layout style:name="PM1">
       <style:page-layout-properties fo:margin-top="0cm" fo:margin-bottom="0cm"
         fo:margin-left="0cm" fo:margin-right="0cm"
@@ -322,7 +328,12 @@ def create_blank_odp(out_path, footer_text=""):
     </style:style>
   </office:automatic-styles>
   <office:master-styles>
-    <style:master-page style:name="Default" style:page-layout-name="PM1" draw:style-name="Mdp1"/>
+    <style:master-page style:name="Default" style:page-layout-name="PM1" draw:style-name="Mdp1">
+      <presentation:notes style:page-layout-name="PM0">
+        <draw:page-thumbnail draw:layer="backgroundobjects" svg:width="19.798cm" svg:height="11.136cm" svg:x="0.6cm" svg:y="2.257cm" presentation:class="page"/>
+        <draw:frame draw:layer="backgroundobjects" svg:width="16.799cm" svg:height="13.364cm" svg:x="2.1cm" svg:y="14.107cm" presentation:class="notes" presentation:placeholder="true"><draw:text-box/></draw:frame>
+      </presentation:notes>
+    </style:master-page>
   </office:master-styles>
 </office:document-styles>
 """.encode("utf-8")
@@ -752,6 +763,68 @@ def replace_images_by_caption(page, ns, pic_store, mapping):
                 replaced += 1
                 break
     return replaced
+
+
+def set_speaker_notes(page, ns, lines, page_num=1, para_style="P_ex_bul", text_style="T_ex_14"):
+    """Create or replace <presentation:notes> on a slide for Presenter Console."""
+    notes_tag = qname(ns, "presentation", "notes")
+    existing = page.find(notes_tag)
+    if existing is not None:
+        page.remove(existing)
+
+    notes_el = etree.SubElement(page, notes_tag)
+    fr = etree.SubElement(
+        notes_el,
+        qname(ns, "draw", "frame"),
+        {
+            qname(ns, "draw", "name"): "Speaker Notes",
+            qname(ns, "draw", "text-style-name"): para_style,
+            qname(ns, "draw", "layer"): "layout",
+            qname(ns, "svg", "width"): "15.239cm",
+            qname(ns, "svg", "height"): "11.429cm",
+            qname(ns, "svg", "x"): "1.905cm",
+            qname(ns, "svg", "y"): "12.065cm",
+            qname(ns, "presentation", "class"): "notes",
+            qname(ns, "presentation", "user-transformed"): "true",
+        },
+    )
+    tb = etree.SubElement(fr, qname(ns, "draw", "text-box"))
+    for line in lines:
+        p = etree.SubElement(tb, qname(ns, "text", "p"), {qname(ns, "text", "style-name"): para_style})
+        if line:
+            sp = etree.SubElement(p, qname(ns, "text", "span"), {qname(ns, "text", "style-name"): text_style})
+            sp.text = line
+
+    etree.SubElement(
+        notes_el,
+        qname(ns, "draw", "page-thumbnail"),
+        {
+            qname(ns, "draw", "name"): "Slide Thumbnail",
+            qname(ns, "draw", "layer"): "layout",
+            qname(ns, "svg", "width"): "16.932cm",
+            qname(ns, "svg", "height"): "9.524cm",
+            qname(ns, "svg", "x"): "1.058cm",
+            qname(ns, "svg", "y"): "1.905cm",
+            qname(ns, "draw", "page-number"): str(page_num),
+            qname(ns, "presentation", "class"): "page",
+        },
+    )
+    return notes_el
+
+
+def sync_notes_page_numbers(pages, ns):
+    """Update draw:page-number inside every <presentation:notes> thumbnail to match 1-based order."""
+    pn_attr = qname(ns, "draw", "page-number")
+    updated = 0
+    for idx, page in enumerate(pages, 1):
+        notes_el = page.find(qname(ns, "presentation", "notes"))
+        if notes_el is None:
+            continue
+        thumb = notes_el.find(qname(ns, "draw", "page-thumbnail"))
+        if thumb is not None:
+            thumb.attrib[pn_attr] = str(idx)
+            updated += 1
+    return updated
 
 
 def replace_in_spans(page, ns, old, new):

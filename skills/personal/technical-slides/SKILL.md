@@ -1,6 +1,6 @@
 ---
 name: technical-slides
-description: "Build, update, restructure, and polish technical or scientific slide decks (especially LibreOffice .odp). Use when adding plots to slides, reorganizing sections and backups, refreshing figures from new runs, or auditing slide layout and terminology."
+description: "Build, update, restructure, and polish technical or scientific slide decks (especially LibreOffice .odp). Use when adding plots to slides, reorganizing sections and backups, refreshing figures from new runs, writing English Presenter Console speaker notes, or auditing slide layout and terminology."
 ---
 
 Workflow for building and iterating on technical or scientific presentations so every revision stays reproducible, accurate, and visually clean.
@@ -35,6 +35,7 @@ Completion criterion: the exact slide map (main, dividers, closing, backup) and 
 1. Use a repeatable Python builder script starting from [`templates/odp_kit.py`](templates/odp_kit.py) (which implements [`VISUAL-STYLE.md`](VISUAL-STYLE.md)) instead of ad-hoc one-off XML edits so subsequent reorders, plot refreshes, and wording sweeps remain reproducible.
 2. Apply [`ODP-MECHANICS.md`](ODP-MECHANICS.md) for explicit style registration, caption-matched image replacement, hanging indents, unified table typography, and atomic ZIP plus manifest updates.
 3. Apply [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md) for neutral scientific phrasing, explicit physical units, clean internal-reference updates, and removal of internal IDs and placeholders.
+4. Write English Presenter Console speaker notes into `<presentation:notes>` for every slide (main, divider, closing, and backup) using `set_speaker_notes` and `sync_notes_page_numbers` from [`templates/odp_kit.py`](templates/odp_kit.py), following the notes format in [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md).
 
 Completion criterion: the builder script runs with exact assertions passing on every targeted edit and writes the output `.odp`.
 
@@ -48,6 +49,7 @@ Completion criterion: the builder script runs with exact assertions passing on e
    - Consistent table font family across every `<table:table>` span.
    - Zero informal or banned terms, zero leftover placeholders, and zero `"Backup"` prefixes on Backup titles.
    - Consistent internal `Part` and `Slide` cross-references (leaving external talk citations intact).
+   - Non-empty `<presentation:notes>` on every slide, `draw:page-number` matching the 1-based slide index, and speaker notes free of banned terms or stale numbers and references.
 2. Export the deck to PDF with headless LibreOffice using an isolated user profile, rasterize every created or modified slide to PNG, and inspect every rendered PNG with an image reader. Check for text overflow, clipped cards, wrapped titles or captions, fallback graphics styles, misaligned tables, and unwanted text baked into embedded plot images.
 3. Fix every defect found, re-run both audits, and re-inspect the affected PNGs.
 
