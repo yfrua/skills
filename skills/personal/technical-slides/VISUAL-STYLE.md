@@ -31,6 +31,8 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
 | Table warning row | `tc_ex_warn` | `#fef3c7` | `#f59e0b` (`0.025 cm`) | Anomaly or caveat row |
 | Table status text | `T_ex_td_ok` / `T_ex_td_bad` | `#0f766e` / `#b91c1c` | none | Pass/fail values |
 | Equation ink | `MathObjectStore` default | `#0C4A6E` (`rgb 12 74 110`) | none | Native display formulas on light cards |
+| Inline link | `T_ex_*_link` | `#0b80c3` | none | Bold underlined internal/external prose links |
+| Back-to-main pill | `gr_ex_back_pill`, `T_ex_back_pill` | `#f0f7fc` / `#0b80c3` | `#93c5fd` (`0.025 cm`) | Compact footer return button, bold, no underline |
 
 ## Typography and spacing
 
@@ -62,6 +64,13 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
   - Italic math variable: `fo:font-style="italic"`.
   - Use rich segment modes (`"sub"`, `"sup"`, `"it"`, `"bsub"`, `"bsup"`, `"bit"`) in card copy, headers, plot captions, and table cells instead of raw ASCII underscores or carets.
 
+### Links, back pills, and vector SVG diagrams
+
+- **Inline links (`"link"` mode)**: bold `#0b80c3` with solid underline (matches parent font and size; white `#ffffff` inside dark table headers).
+- **Button and progress-pill links (`"plain_link"` mode)**: `style:text-underline-style="none"` so pills stay clean without default browser-style underlines.
+- **Back-to-main pill (`add_back_pill`)**: placed in the footer band at `x=25.20 cm, y=17.72 cm, w=4.40 cm, h=0.72 cm`. Use ASCII or Georgia-supported arrows (such as `<- Back to S8` or `Back to S8`); avoid `↩` (`U+21A9`), which renders blank in Georgia.
+- **Vector SVG flowcharts**: reuse the deck's semantic fills and strokes (`#eef6fc`/`#7cb8e0`, `#f0fdfa`/`#5eead4`, `#fff7ed`/`#fdba74`, `#fee2e2`/`#f87171`) with crisp `<marker>` arrowheads and transparent or subtle card containers.
+
 ## Layout archetypes (coordinates in cm)
 
 1. **Part Divider**: vertical accent bar (`x=0.90, y=3.70, w=0.32, h=10.40`), eyebrow (`x=1.80, y=3.75, h=0.90`), title (`x=1.80, y=4.75, w=30.80, h=2.00`), subtitle (`x=1.80, y=6.95, w=30.80, h=1.10`), outline card (`x=1.80, y=8.45, w=30.80, h=5.65`), and bottom N-pill progress bar (`y=15.10, h=1.20`, spanning `W_FULL = 32.27` evenly with `0.55` gap for 3 pills or `0.45` gap for 4 pills).
@@ -72,3 +81,6 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
 6. **Top Cards + Full-Width Table + Summary Strip**: two side-by-side top cards (`15.86 x 5.20` at `y=2.80`), full-width table (`x=0.90, y=8.35, w=32.27`), and bottom callout card (`x=0.90, y=15.90, w=32.27, h=1.60`).
 7. **Compact 3x3 Plot Grid**: up to 9 plots inside `W_FULL x H_AREA` (`col_gap=0.24`, `row_gap=0.22`, `cap_h=0.42`). When showing 7 or 8 plots, keep the empty cell(s) for concise summary notes.
 8. **Card with Stacked Display Equations**: draw an empty tinted background card (`gr_ex_card_blue` or `gr_ex_card`), then layer zero-padding transparent text frames (`gr_ex_plain`) and horizontally centered formula frames (`gr_ex_math`, placed with `add_math_fit`) at explicit `y` offsets inside the card bounds.
+9. **Recap and Open Questions (Series Update)**: two full-height cards (`15.86 x 14.00` at `x=0.90, 17.31, y=2.95`); left blue card summarizes prior updates and pipeline (with clickable talk links), right teal card summarizes previous validation status and numbered open issues.
+10. **Left Stacked Cards + Right Vector Flowchart**: left top blue card (`x=0.90, y=2.85, w=18.40, h=10.20`) for procedure steps, left bottom teal card (`x=0.90, y=13.35, w=18.40, h=3.80`) for metric definitions, and right full-height SVG diagram fitted inside `x=19.80..33.17, y=2.65..17.45`.
+11. **Top 3-Across Plots + Bottom 2-Column Diagnostic Cards**: top row of three equal-height comparison plots (for example, Before / Anomaly / Recovery) across `W_FULL` (`y=2.65..11.40`, `gap=0.30`), bottom left amber card (`Observed Signature`) and bottom right blue card (`Systematically Ruled Out`, `y=11.75, h=5.50, w=15.86` each). When placed in Backup, add `add_back_pill` in the footer band (`x=25.20, y=17.72, w=4.40, h=0.72`).

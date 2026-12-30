@@ -64,7 +64,8 @@ def ensure_styles(auto_styles, ns):
     LibreOffice rewrites automatic style names on every save, so builders must
     always register every style name they emit.
     """
-    def text_style(name, font, pt, color, bold=False, italic=False, text_position=None):
+    def text_style(name, font, pt, color, bold=False, italic=False, text_position=None,
+                   underline_style=None):
         st = etree.Element(
             qname(ns, "style", "style"),
             {qname(ns, "style", "name"): name, qname(ns, "style", "family"): "text"},
@@ -86,6 +87,12 @@ def ensure_styles(auto_styles, ns):
         }
         if text_position:
             props[qname(ns, "style", "text-position")] = text_position
+        if underline_style == "solid":
+            props[qname(ns, "style", "text-underline-style")] = "solid"
+            props[qname(ns, "style", "text-underline-width")] = "auto"
+            props[qname(ns, "style", "text-underline-color")] = "font-color"
+        elif underline_style == "none":
+            props[qname(ns, "style", "text-underline-style")] = "none"
         etree.SubElement(st, qname(ns, "style", "text-properties"), props)
         return st
 
@@ -106,6 +113,13 @@ def ensure_styles(auto_styles, ns):
             auto_styles, ns, f"{base_name}_it",
             lambda n=f"{base_name}_it", f=font, p=pt, c=color, b=bold: text_style(
                 n, f, p, c, bold=b, italic=True
+            ),
+        )
+        link_color = "#ffffff" if color.lower() == "#ffffff" else "#0b80c3"
+        ensure_style(
+            auto_styles, ns, f"{base_name}_link",
+            lambda n=f"{base_name}_link", f=font, p=pt, c=link_color: text_style(
+                n, f, p, c, bold=True, underline_style="solid"
             ),
         )
 
@@ -248,8 +262,9 @@ def ensure_styles(auto_styles, ns):
     ensure_style(auto_styles, ns, "T_div_eyebrow", lambda: text_style("T_div_eyebrow", "Liberation Sans", "18pt", "#0b80c3", bold=True))
     ensure_style(auto_styles, ns, "T_div_title", lambda: text_style("T_div_title", "Georgia", "34pt", "#0f172a", bold=True))
     ensure_style(auto_styles, ns, "T_div_sub", lambda: text_style("T_div_sub", "Georgia", "15.5pt", "#334155"))
-    ensure_style(auto_styles, ns, "T_div_pill_on", lambda: text_style("T_div_pill_on", "Liberation Sans", "12pt", "#ffffff", bold=True))
-    ensure_style(auto_styles, ns, "T_div_pill_off", lambda: text_style("T_div_pill_off", "Liberation Sans", "12pt", "#64748b"))
+    ensure_style(auto_styles, ns, "T_div_pill_on", lambda: text_style("T_div_pill_on", "Liberation Sans", "12pt", "#ffffff", bold=True, underline_style="none"))
+    ensure_style(auto_styles, ns, "T_div_pill_off", lambda: text_style("T_div_pill_off", "Liberation Sans", "12pt", "#64748b", underline_style="none"))
+    ensure_style(auto_styles, ns, "T_ex_back_pill", lambda: text_style("T_ex_back_pill", "Georgia", "11pt", "#0b80c3", bold=True, underline_style="none"))
 
     # Paragraph styles (including hanging indents)
     ensure_style(auto_styles, ns, "P_title", lambda: para_style("P_title", "left", "0cm", "0cm", "105%"))
@@ -279,6 +294,7 @@ def ensure_styles(auto_styles, ns):
     ensure_style(auto_styles, ns, "gr_div_bar", lambda: graphic_style("gr_div_bar", fill="solid", fill_color="#0b80c3", stroke="none", pad="0cm"))
     ensure_style(auto_styles, ns, "gr_div_pill_on", lambda: graphic_style("gr_div_pill_on", fill="solid", fill_color="#0b80c3", stroke="solid", stroke_color="#0b80c3", stroke_w="0.03cm", pad="0.10cm", halign="center", valign="middle"))
     ensure_style(auto_styles, ns, "gr_div_pill_off", lambda: graphic_style("gr_div_pill_off", fill="solid", fill_color="#f1f5f9", stroke="solid", stroke_color="#cbd5e1", stroke_w="0.025cm", pad="0.10cm", halign="center", valign="middle"))
+    ensure_style(auto_styles, ns, "gr_ex_back_pill", lambda: graphic_style("gr_ex_back_pill", fill="solid", fill_color="#f0f7fc", stroke="solid", stroke_color="#93c5fd", stroke_w="0.025cm", pad="0.06cm", halign="center", valign="middle"))
 
     # Table cell styles
     ensure_style(auto_styles, ns, "tc_ex_hdr", lambda: table_cell_style("tc_ex_hdr", "#0b80c3", "#0b80c3", "0.025cm", "0.16cm", "0.11cm"))
@@ -288,13 +304,41 @@ def ensure_styles(auto_styles, ns):
     ensure_style(auto_styles, ns, "tc_ex_warn", lambda: table_cell_style("tc_ex_warn", "#fef3c7", "#f59e0b", "0.025cm", "0.16cm", "0.09cm"))
 
 
+def _svg_dimensions(svg_bytes):
+    """Return positive intrinsic (width, height) from an SVG viewBox or root size attributes."""
+    root = etree.fromstring(svg_bytes)
+    vb = root.attrib.get("viewBox", "").strip()
+    if vb:
+        parts = [p for p in re.split(r"[\s,]+", vb) if p]
+        if len(parts) == 4:
+            w, h = float(parts[2]), float(parts[3])
+            if w > 0 and h > 0:
+                return w, h
+
+    def parse_dim(raw):
+        s = raw.strip()
+        m = re.fullmatch(r"([+-]?\d+(?:\.\d+)?)\s*(px)?", s)
+        if m:
+            return float(m.group(1))
+        return _parse_length_cm(s)
+
+    w_raw = root.attrib.get("width", "")
+    h_raw = root.attrib.get("height", "")
+    if w_raw and h_raw:
+        w, h = parse_dim(w_raw), parse_dim(h_raw)
+        if w > 0 and h > 0:
+            return w, h
+    raise ValueError("Unable to determine positive intrinsic dimensions from SVG.")
+
+
 class PictureStore:
-    """Content-hashed PNG registry for embedding images without duplicates."""
+    """Content-hashed PNG/SVG/raster registry for embedding images without duplicates."""
 
     def __init__(self, prefix="kit"):
         self.prefix = prefix
         self.by_href = {}
         self.dims = {}
+        self.mime_types = {}
 
     def register(self, path):
         if not os.path.isfile(path):
@@ -302,12 +346,21 @@ class PictureStore:
         with open(path, "rb") as fh:
             data = fh.read()
         digest = hashlib.sha256(data).hexdigest()[:16]
-        href = f"Pictures/{self.prefix}_{digest}.png"
+        ext = os.path.splitext(path)[1].lstrip(".").lower() or "png"
+        href = f"Pictures/{self.prefix}_{digest}.{ext}"
         if href not in self.by_href:
             self.by_href[href] = data
-            with Image.open(path) as im:
-                self.dims[href] = im.size
+            if ext == "svg":
+                self.mime_types[href] = "image/svg+xml"
+                self.dims[href] = _svg_dimensions(data)
+            else:
+                self.mime_types[href] = "image/jpeg" if ext in ("jpg", "jpeg") else f"image/{ext}"
+                with Image.open(path) as im:
+                    self.dims[href] = im.size
         return href, self.dims[href]
+
+    def get_mime_type(self, href):
+        return self.mime_types.get(href, "image/png")
 
 
 def ensure_font_faces(doc_root, ns):
@@ -703,10 +756,16 @@ def add_math_fit(page, ns, math_store, obj_name, x, y, max_w, max_h=None,
 
 
 def _append_rich_spans(p, ns, segs, base_style, bold_style=None):
-    """Append text spans supporting bool bold flags and sub/sup/it modes."""
+    """Append text spans supporting bool bold flags, sub/sup/it modes, and optional href links."""
     ts = qname(ns, "text", "style-name")
     b_st = bold_style or base_style
-    for seg_text, mode in segs:
+    for seg in segs:
+        if len(seg) == 3:
+            seg_text, mode, href = seg
+        else:
+            seg_text, mode = seg
+            href = None
+
         if mode is True:
             style_name = b_st
         elif mode is False or mode is None or mode == "norm":
@@ -723,12 +782,28 @@ def _append_rich_spans(p, ns, segs, base_style, bold_style=None):
             style_name = f"{b_st}_sup"
         elif mode == "bit":
             style_name = f"{b_st}_it"
+        elif mode == "link":
+            style_name = f"{base_style}_link"
+        elif mode == "plain_link":
+            style_name = base_style
         elif isinstance(mode, str) and mode.startswith("style:"):
             style_name = mode[6:]
         else:
             raise ValueError(f"Unsupported span mode: {mode!r}")
+
         sp = etree.SubElement(p, qname(ns, "text", "span"), {ts: style_name})
-        sp.text = seg_text
+        if href:
+            a = etree.SubElement(
+                sp,
+                qname(ns, "text", "a"),
+                {
+                    qname(ns, "xlink", "href"): href,
+                    qname(ns, "xlink", "type"): "simple",
+                },
+            )
+            a.text = seg_text
+        else:
+            sp.text = seg_text
 
 
 def add_rich_paragraphs(tb, ns, items, p_style="P_v4_bul", body_style="T_ex_12",
@@ -904,7 +979,7 @@ def add_image_fit(page, ns, pic_store, img_path, x, y, max_w, max_h, caption=Non
             qname(ns, "xlink", "type"): "simple",
             qname(ns, "xlink", "show"): "embed",
             qname(ns, "xlink", "actuate"): "onLoad",
-            qname(ns, "draw", "mime-type"): "image/png",
+            qname(ns, "draw", "mime-type"): pic_store.get_mime_type(href),
         },
     )
     etree.SubElement(im, qname(ns, "text", "p"))
@@ -1009,7 +1084,7 @@ def add_table(page, auto_styles, ns, x, y, col_widths_cm, row_heights_cm, header
 def make_part_divider(ns, page_name, part_idx, part_label, title, subtitle, outline_items,
                       pill_labels, dt_template=None, footer_text="",
                       master_page_name="Default", page_style="dp1",
-                      layout_name=None, footer_name=None):
+                      layout_name=None, footer_name=None, pill_targets=None):
     attrs = {
         qname(ns, "draw", "name"): page_name,
         qname(ns, "draw", "style-name"): page_style,
@@ -1051,14 +1126,21 @@ def make_part_divider(ns, page_name, part_idx, part_label, title, subtitle, outl
             bold_style="T_ex_14b", hdr_style="T_ex_hdr16", name="Part Outline")
 
     n_pills = len(pill_labels)
+    if pill_targets is not None and len(pill_targets) != n_pills:
+        raise ValueError("pill_targets must have the same length as pill_labels.")
     pill_gap = 0.55 if n_pills <= 3 else 0.45
     pill_w = (W_FULL - (n_pills - 1) * pill_gap) / float(n_pills)
     for i, label in enumerate(pill_labels):
         active = (i == part_idx)
+        target = pill_targets[i] if pill_targets else None
+        if target:
+            pill_items = [("txt", [(label, "plain_link", f"#{target.lstrip('#')}")])]
+        else:
+            pill_items = [("txt", label)]
         add_box(
             pg, ns,
             X_LEFT + i * (pill_w + pill_gap), 15.10, pill_w, 1.20,
-            [("txt", label)],
+            pill_items,
             style="gr_div_pill_on" if active else "gr_div_pill_off",
             p_style="P_div_ctr",
             body_style="T_div_pill_on" if active else "T_div_pill_off",
@@ -1067,6 +1149,56 @@ def make_part_divider(ns, page_name, part_idx, part_label, title, subtitle, outl
         )
     add_footer(pg, ns, footer_text, dt_template=dt_template)
     return pg
+
+
+def add_back_pill(page, ns, target_page_name, label, x=25.20, y=17.72, w=4.40, h=0.72, name=None):
+    """Add a compact footer button linking back to a main slide anchor.
+
+    Use ASCII or Georgia-supported arrows (such as '<- Back to S8' or 'Back to S8');
+    avoid U+21A9, which renders blank in Georgia.
+    """
+    anchor = f"#{target_page_name.lstrip('#')}"
+    btn_name = name or f"BackPill_{page.attrib.get(qname(ns, 'draw', 'name'), 'slide')}"
+    return add_box(
+        page, ns, x, y, w, h,
+        [("txt", [(label, "plain_link", anchor)])],
+        style="gr_ex_back_pill",
+        p_style="P_div_ctr",
+        body_style="T_ex_back_pill",
+        bold_style="T_ex_back_pill",
+        name=btn_name,
+    )
+
+
+def audit_internal_links(pages, ns):
+    """Check internal #anchor links for broken targets and stale single-slide numbers."""
+    name_attr = qname(ns, "draw", "name")
+    href_attr = qname(ns, "xlink", "href")
+    page_index = {}
+    for idx, pg in enumerate(pages, 1):
+        pname = pg.attrib.get(name_attr, "")
+        if pname:
+            page_index[pname] = idx
+
+    label_re = re.compile(r"(?i)\b(?:back to s|slide |backup slide |backup )(\d+)\b(?!\s*[-\u2013])")
+    broken = []
+    stale = []
+    for idx, pg in enumerate(pages, 1):
+        for a in pg.findall(".//text:a", ns):
+            href = a.attrib.get(href_attr, "")
+            if not href.startswith("#"):
+                continue
+            target = href[1:]
+            label = "".join(a.itertext()).strip()
+            if target not in page_index:
+                broken.append((idx, target, label))
+                continue
+            actual_num = page_index[target]
+            for m in label_re.finditer(label):
+                cited_num = int(m.group(1))
+                if cited_num != actual_num:
+                    stale.append((idx, target, label, cited_num, actual_num))
+    return {"broken": broken, "stale_slide_labels": stale}
 
 
 def make_left_notes_right_plot(ns, pic_store, page_name, title, notes_items, img_path,
@@ -1206,17 +1338,52 @@ def mask_png_top_band(png_bytes, y_max_px, out_path):
     return im.size
 
 
-def save_odp_atomic(out_path, orig_entries, content_root, manifest_root, pic_store, math_store=None):
+def find_referenced_pictures(content_root, styles_root=None):
+    """Return all Pictures/... paths referenced by draw:image elements."""
+    draw_ns = "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+    xlink_ns = "http://www.w3.org/1999/xlink"
+    href_attr = f"{{{xlink_ns}}}href"
+    refs = set()
+    for root in (content_root, styles_root):
+        if root is None:
+            continue
+        for im in root.findall(f".//{{{draw_ns}}}image"):
+            href = im.attrib.get(href_attr, "")
+            if href.startswith("./"):
+                href = href[2:]
+            if href.startswith("Pictures/"):
+                refs.add(href)
+    return refs
+
+
+def save_odp_atomic(out_path, orig_entries, content_root, manifest_root, pic_store,
+                    math_store=None, prune_unused_pictures=False):
     """Write an .odp atomically with mimetype first (ZIP_STORED) and synced manifest."""
     entry_map = {info.filename: (info, data) for info, data in orig_entries}
+    referenced = None
+    if prune_unused_pictures:
+        styles_root = etree.fromstring(entry_map["styles.xml"][1]) if "styles.xml" in entry_map else None
+        referenced = find_referenced_pictures(content_root, styles_root)
+
     m_ns = manifest_root.nsmap
     m_path = f"{{{m_ns['manifest']}}}full-path"
     m_type = f"{{{m_ns['manifest']}}}media-type"
+    if referenced is not None:
+        for el in list(manifest_root):
+            fp = el.attrib.get(m_path, "")
+            if fp.startswith("Pictures/") and fp not in referenced:
+                manifest_root.remove(el)
+
     existing_mp = {el.attrib.get(m_path, "") for el in manifest_root}
     for href in sorted(pic_store.by_href):
+        if referenced is not None and href not in referenced:
+            continue
         if href not in existing_mp:
-            etree.SubElement(manifest_root, f"{{{m_ns['manifest']}}}file-entry",
-                             {m_path: href, m_type: "image/png"})
+            etree.SubElement(
+                manifest_root,
+                f"{{{m_ns['manifest']}}}file-entry",
+                {m_path: href, m_type: pic_store.get_mime_type(href)},
+            )
             existing_mp.add(href)
 
     math_zip_entries = {}
@@ -1251,6 +1418,8 @@ def save_odp_atomic(out_path, orig_entries, content_root, manifest_root, pic_sto
                 fn = info.filename
                 if fn == "mimetype":
                     continue
+                if referenced is not None and fn.startswith("Pictures/") and fn not in referenced:
+                    continue
                 if fn == "content.xml":
                     zout.writestr("content.xml", new_content_bytes, compress_type=zipfile.ZIP_DEFLATED)
                 elif fn == "META-INF/manifest.xml":
@@ -1260,6 +1429,8 @@ def save_odp_atomic(out_path, orig_entries, content_root, manifest_root, pic_sto
                 else:
                     zout.writestr(fn, data, compress_type=zipfile.ZIP_DEFLATED)
             for href in sorted(pic_store.by_href):
+                if referenced is not None and href not in referenced:
+                    continue
                 if href not in entry_map:
                     zout.writestr(href, pic_store.by_href[href], compress_type=zipfile.ZIP_DEFLATED)
             for fn, data in sorted(math_zip_entries.items()):

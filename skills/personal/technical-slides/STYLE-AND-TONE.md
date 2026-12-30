@@ -27,7 +27,7 @@ Reserve domain-specific words strictly for their technical meaning in the deck. 
 ## Internal-ID and draft hygiene
 
 Keep slide text self-contained for external reviewers:
-- Describe *what* changed instead of citing MR/PR numbers or commit hashes.
+- Describe *what* changed instead of citing MR/PR numbers or commit hashes; attach clickable external source links (for example, `DoFit.cxx:742`, `On Main`, or prior talk Indico URLs) so reviewers can trace details without cluttering prose.
 - Replace internal workstream codes (such as `WS1` through `WS4`) with descriptive physics or topic titles.
 - Remove draft notes (`"Deck trim after review"`) and template placeholders (`"[Add notes / observations here]"`) before finishing.
 
