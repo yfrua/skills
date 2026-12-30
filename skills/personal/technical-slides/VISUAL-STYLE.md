@@ -30,6 +30,7 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
 | Table highlight row | `tc_ex_hi` | `#e0f2fe` | `#7cb8e0` (`0.025 cm`) | Chosen option or key row |
 | Table warning row | `tc_ex_warn` | `#fef3c7` | `#f59e0b` (`0.025 cm`) | Anomaly or caveat row |
 | Table status text | `T_ex_td_ok` / `T_ex_td_bad` | `#0f766e` / `#b91c1c` | none | Pass/fail values |
+| Equation ink | `MathObjectStore` default | `#0C4A6E` (`rgb 12 74 110`) | none | Native display formulas on light cards |
 
 ## Typography and spacing
 
@@ -48,6 +49,19 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
   - Sub-bullet (`P_v4_subbul`): `fo:margin-left="0.78cm"`, `fo:text-indent="-0.30cm"`, `margin-bottom="0.08cm"`.
   - Numbered sub-item (`P_v4_subnum`): `fo:margin-left="0.76cm"`, `fo:text-indent="-0.42cm"`, `margin-bottom="0.08cm"`.
 
+### Math formulas and inline scripts
+
+- **Display equations (`MathObjectStore` + `gr_ex_math`)**:
+  - Embedded as native LibreOffice Math OLE objects (`draw:ole-draw-aspect="1"`, no stroke, no fill).
+  - `Object N/settings.xml` sets `BaseFontHeight = 12`, all four font families (`Variables`, `Functions`, `Numbers`, `Text`) to `Georgia`, and `Left/Right/Top/BottomMargin = 20` (`0.2 mm`).
+  - Default formula ink: deep slate-teal `#0C4A6E` (`color rgb 12 74 110 { ... }`), which stays legible on `#eef6fc` and `#f4f8fb` cards.
+- **Inline subscripts, superscripts, and italic variables**:
+  - Derived automatically for every standard text style in `odp_kit.py` (`_sub`, `_sup`, `_it`), preserving the parent style's font, size, color, and bold weight.
+  - Subscript: `style:text-position="-25% 65%"`.
+  - Superscript: `style:text-position="30% 65%"`.
+  - Italic math variable: `fo:font-style="italic"`.
+  - Use rich segment modes (`"sub"`, `"sup"`, `"it"`, `"bsub"`, `"bsup"`, `"bit"`) in card copy, headers, plot captions, and table cells instead of raw ASCII underscores or carets.
+
 ## Layout archetypes (coordinates in cm)
 
 1. **Part Divider**: vertical accent bar (`x=0.90, y=3.70, w=0.32, h=10.40`), eyebrow (`x=1.80, y=3.75, h=0.90`), title (`x=1.80, y=4.75, w=30.80, h=2.00`), subtitle (`x=1.80, y=6.95, w=30.80, h=1.10`), outline card (`x=1.80, y=8.45, w=30.80, h=5.65`), and bottom N-pill progress bar (`y=15.10, h=1.20`, spanning `W_FULL = 32.27` evenly with `0.55` gap for 3 pills or `0.45` gap for 4 pills).
@@ -57,3 +71,4 @@ Default visual design system for technical and scientific 16:9 slide decks. Use 
 5. **Two-Column or Three-Column Split**: two cards (`15.86 x 14.00` at `x=0.90, 17.31, y=2.95`) for Conclusion/Next Steps, or three cards (`w=10.42` each, gap `0.50`) for side-by-side comparison.
 6. **Top Cards + Full-Width Table + Summary Strip**: two side-by-side top cards (`15.86 x 5.20` at `y=2.80`), full-width table (`x=0.90, y=8.35, w=32.27`), and bottom callout card (`x=0.90, y=15.90, w=32.27, h=1.60`).
 7. **Compact 3x3 Plot Grid**: up to 9 plots inside `W_FULL x H_AREA` (`col_gap=0.24`, `row_gap=0.22`, `cap_h=0.42`). When showing 7 or 8 plots, keep the empty cell(s) for concise summary notes.
+8. **Card with Stacked Display Equations**: draw an empty tinted background card (`gr_ex_card_blue` or `gr_ex_card`), then layer zero-padding transparent text frames (`gr_ex_plain`) and horizontally centered formula frames (`gr_ex_math`, placed with `add_math_fit`) at explicit `y` offsets inside the card bounds.

@@ -1,6 +1,6 @@
 ---
 name: technical-slides
-description: "Build, update, restructure, and polish technical or scientific slide decks (especially LibreOffice .odp). Use when adding plots to slides, reorganizing sections and backups, refreshing figures from new runs, writing English Presenter Console speaker notes, or auditing slide layout and terminology."
+description: "Build, update, restructure, and polish technical or scientific slide decks (especially LibreOffice .odp). Use when adding plots to slides, rendering native math formulas, reorganizing sections and backups, refreshing figures from new runs, writing English Presenter Console speaker notes, or auditing slide layout and terminology."
 ---
 
 Workflow for building and iterating on technical or scientific presentations so every revision stays reproducible, accurate, and visually clean.
@@ -34,8 +34,9 @@ Completion criterion: the exact slide map (main, dividers, closing, backup) and 
 
 1. Use a repeatable Python builder script starting from [`templates/odp_kit.py`](templates/odp_kit.py) (which implements [`VISUAL-STYLE.md`](VISUAL-STYLE.md)) instead of ad-hoc one-off XML edits so subsequent reorders, plot refreshes, and wording sweeps remain reproducible.
 2. Apply [`ODP-MECHANICS.md`](ODP-MECHANICS.md) for explicit style registration, caption-matched image replacement, hanging indents, unified table typography, and atomic ZIP plus manifest updates.
-3. Apply [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md) for neutral scientific phrasing, explicit physical units, clean internal-reference updates, and removal of internal IDs and placeholders.
-4. Write English Presenter Console speaker notes into `<presentation:notes>` for every slide (main, divider, closing, and backup) using `set_speaker_notes` and `sync_notes_page_numbers` from [`templates/odp_kit.py`](templates/odp_kit.py), following the notes format in [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md).
+3. Render display equations as native ODF Math OLE objects via `MathObjectStore`, `compile_and_measure`, and `add_math_fit`, and format inline subscripts, superscripts, and italic math variables with `style:text-position` spans instead of raw ASCII underscores or carets (see [`ODP-MECHANICS.md`](ODP-MECHANICS.md) and [`VISUAL-STYLE.md`](VISUAL-STYLE.md)).
+4. Apply [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md) for neutral scientific phrasing, explicit physical units, clean internal-reference updates, and removal of internal IDs and placeholders.
+5. Write English Presenter Console speaker notes into `<presentation:notes>` for every slide (main, divider, closing, and backup) using `set_speaker_notes` and `sync_notes_page_numbers` from [`templates/odp_kit.py`](templates/odp_kit.py), following the notes format in [`STYLE-AND-TONE.md`](STYLE-AND-TONE.md).
 
 Completion criterion: the builder script runs with exact assertions passing on every targeted edit and writes the output `.odp`.
 
@@ -45,12 +46,13 @@ Completion criterion: the builder script runs with exact assertions passing on e
    - `mimetype` is the first ZIP entry and stored uncompressed (`ZIP_STORED`).
    - Exact expected slide count.
    - Zero missing image references in the ZIP archive and `META-INF/manifest.xml`.
+   - Every `<draw:object xlink:href="./Object N">` reference has both `Object N/content.xml` and `Object N/settings.xml` in the ZIP archive plus all three manifest entries (`Object N/` as `application/vnd.oasis.opendocument.formula`, and both XML files as `text/xml`).
    - Preserved image count on any custom-edited slide.
    - Consistent table font family across every `<table:table>` span.
    - Zero informal or banned terms, zero leftover placeholders, and zero `"Backup"` prefixes on Backup titles.
    - Consistent internal `Part` and `Slide` cross-references (leaving external talk citations intact).
    - Non-empty `<presentation:notes>` on every slide, `draw:page-number` matching the 1-based slide index, and speaker notes free of banned terms or stale numbers and references.
-2. Export the deck to PDF with headless LibreOffice using an isolated user profile, rasterize every created or modified slide to PNG, and inspect every rendered PNG with an image reader. Check for text overflow, clipped cards, wrapped titles or captions, fallback graphics styles, misaligned tables, and unwanted text baked into embedded plot images.
+2. Export the deck to PDF with headless LibreOffice using an isolated user profile, rasterize every created or modified slide to PNG, and inspect every rendered PNG with an image reader. Check for text overflow, clipped cards, wrapped titles or captions, fallback graphics styles, misaligned tables, unstretched equation proportions with Georgia math typography, clean inline subscripts and superscripts, and unwanted text baked into embedded plot images.
 3. Fix every defect found, re-run both audits, and re-inspect the affected PNGs.
 
 Completion criterion: the programmatic audit passes with zero failures and every created or modified slide is visually verified clean.
